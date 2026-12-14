@@ -18,6 +18,8 @@ const PING: &str = concat!("skillflow-", env!("CARGO_PKG_VERSION"));
 const READ_LIMIT: usize = 64 * 1024 * 1024;
 const TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
 
+mod storage;
+
 /// Static copies never contact a server. Only this response opts in to matching loopback APIs.
 fn desktop_page(port: u16) -> String {
     UI.replacen(
@@ -31,6 +33,7 @@ struct App {
     file: PathBuf,
     db: Mutex<Value>,
     port: u16,
+    recovery_notice: Option<String>,
 }
 struct Req {
     method: String,
@@ -39,14 +42,14 @@ struct Req {
     body: Vec<u8>,
 }
 
-fn data_file() -> PathBuf {
+fn data_file() -> std::io::Result<PathBuf> {
     let dir = std::env::var("SKILLFLOW_DATA")
         .map(PathBuf::from)
         .or_else(|_| std::env::var("APPDATA").map(|a| PathBuf::from(a).join("SkillFlow")))
         .or_else(|_| std::env::var("HOME").map(|h| PathBuf::from(h).join(".skillflow")))
         .unwrap_or_else(|_| PathBuf::from("skillflow-data"));
-    let _ = fs::create_dir_all(&dir);
-    dir.join("data.json")
+    fs::create_dir_all(&dir)?;
+    Ok(dir.join("data.json"))
 }
 fn default_db() -> Value {
     json!({"skills":[],"categories":["未分类"],"workflows":[],"settings":{"lan":false}})
@@ -356,15 +359,14 @@ fn handle(app: Arc<App>, mut st: TcpStream) {
         ),
         ("GET", "/api/ping") => respond(&mut st, 200, "text/plain", PING.as_bytes()),
         ("GET", "/api/db") => {
-            let v = json!({"db": *app.db.lock().unwrap(), "port": app.port, "version": env!("CARGO_PKG_VERSION")});
+            let v = json!({
+                "db": *app.db.lock().unwrap(), "port": app.port, "version": env!("CARGO_PKG_VERSION"),
+                "recovery_notice": app.recovery_notice
+            });
             respond(&mut st, 200, "application/json", v.to_string().as_bytes())
         }
         ("PUT", "/api/db") => match serde_json::from_slice::<Value>(&r.body) {
-            Ok(mut v)
-                if v["workflows"].is_array()
-                    && v["skills"].is_array()
-                    && (v["settings"].is_object() || v["settings"].is_null()) =>
-            {
+            Ok(mut v) if storage::is_database(&v) => {
                 v["settings"]["lan"] = Value::Bool(false);
                 let mut db = app.db.lock().unwrap();
                 if save(&app, &v).is_ok() {
@@ -417,28 +419,7 @@ fn open_browser(url: &str) {
         let _ = std::process::Command::new("xdg-open").arg(url).spawn();
     }
 }
-fn main() {
-    let file = data_file();
-    let mut db = if file.exists() {
-        if !fs::metadata(&file).is_ok_and(|m| m.is_file() && m.len() <= READ_LIMIT as u64) {
-            return;
-        }
-        let Some(v) = fs::read(&file)
-            .ok()
-            .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
-            .filter(|v| {
-                v["workflows"].is_array()
-                    && v["skills"].is_array()
-                    && (v["settings"].is_object() || v["settings"].is_null())
-            })
-        else {
-            return;
-        };
-        v
-    } else {
-        default_db()
-    };
-    db["settings"]["lan"] = Value::Bool(false); // 保留旧配置结构；不开放局域网。
+fn run() -> std::io::Result<()> {
     let mut bound = None;
     for p in 7878u16..7900 {
         match TcpListener::bind((LOCALHOST, p)) {
@@ -469,16 +450,29 @@ fn main() {
                     && answer.ends_with(&format!("\r\n\r\n{PING}"))
                 {
                     open_browser(&format!("http://{LOCALHOST}:{p}/"));
-                    return;
+                    return Ok(());
                 }
             }
         }
     }
-    let Some((l, port)) = bound else { return };
+    let Some((l, port)) = bound else {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::AddrInUse,
+            "无法启动本机服务，请先关闭其他占用端口的程序。",
+        ));
+    };
+    let file = data_file()?;
+    let recovered = storage::load(&file)?;
+    let mut db = recovered.db;
+    db["settings"]["lan"] = Value::Bool(false); // 保留旧配置结构；不开放局域网。
+    if let Some(notice) = &recovered.notice {
+        eprintln!("SkillFlow: {notice}");
+    }
     let app = Arc::new(App {
         file,
         db: Mutex::new(db),
         port,
+        recovery_notice: recovered.notice,
     });
     open_browser(&format!("http://127.0.0.1:{port}/"));
     for st in l.incoming().flatten() {
@@ -489,6 +483,32 @@ fn main() {
         let a = app.clone();
         let _ = thread::Builder::new().spawn(move || handle(a, st));
     }
+    Ok(())
+}
+
+fn main() {
+    if let Err(error) = run() {
+        let message = format!("SkillFlow 无法启动。\n{error}");
+        eprintln!("{message}");
+        #[cfg(windows)]
+        if std::env::var_os("SKILLFLOW_NO_OPEN").is_none() {
+            show_windows_error(&message);
+        }
+        std::process::exit(1);
+    }
+}
+
+#[cfg(windows)]
+fn show_windows_error(message: &str) {
+    #[link(name = "user32")]
+    extern "system" {
+        fn MessageBoxW(window: *mut std::ffi::c_void, text: *const u16, title: *const u16, flags: u32) -> i32;
+    }
+    let wide = |text: &str| text.encode_utf16().chain(std::iter::once(0)).collect::<Vec<_>>();
+    let text = wide(message);
+    let title = wide("SkillFlow");
+    // The title and message are NUL-terminated and outlive this synchronous call.
+    unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), 0x10); }
 }
 
 #[cfg(test)]
