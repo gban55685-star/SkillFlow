@@ -1,5 +1,7 @@
 # SkillFlow 2.1.0
 
+[English documentation](README.en.md)
+
 一个在浏览器里编排 AI 技能的工具。把原 Skill 的完整 ZIP 导入，连接节点和判断分支，再导出**独立工作流 ZIP**。导出的包会保留所需脚本、模板与参考文件，不依赖本机链接或原来的对话。
 
 ## 怎么用
