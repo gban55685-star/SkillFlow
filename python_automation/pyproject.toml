@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skillflow-auto"
+version = "2.2.0"
+description = "SkillFlow Rust external data cleaner (CLI + PyO3) & Python Prompt-assembly workflow automation"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+
+[project.scripts]
+skillflow-auto = "skillflow_auto.cli:main"
+skillflow-auto-desktop = "skillflow_auto.desktop_app:launch_desktop"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["skillflow_auto*"]

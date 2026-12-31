@@ -23,3 +23,7 @@ jobs:
           cargo +1.100.1 build --release --locked
       - name: Verify the static Pages entry is the current editor
         run: python -c "from pathlib import Path; assert Path('docs/index.html').read_bytes() == Path('ui.html').read_bytes()"
+      - name: Run Python automation tests
+        env:
+          PYTHONPATH: python_automation
+        run: python -m unittest discover -s tests -v

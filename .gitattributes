@@ -3,4 +3,10 @@
 *.rs text eol=lf
 *.toml text eol=lf
 *.lock text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.ps1 text eol=lf
+*.sh text eol=lf
+*.bat text eol=lf
 *.zip -text

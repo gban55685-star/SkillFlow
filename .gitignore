@@ -1,6 +1,8 @@
 /target/
 /dist/
 /release/
+/bin/
+/.venv/
 /skillflow-data/
 /data.json
 /data.bak
@@ -14,7 +16,11 @@
 *.p12
 *.exe
 *.dll
+*.pyd
+*.so
 *.log
 __pycache__/
+*.egg-info/
+.pytest_cache/
 .DS_Store
 Thumbs.db
