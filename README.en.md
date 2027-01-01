@@ -15,6 +15,10 @@ Import a complete Skill ZIP, connect nodes and decision branches, then export a 
 - **Hand-off to another AI**: If the target AI can read attachments, give it the complete ZIP and start from the top-level `SKILL.md`. If it can only chat, use `PROMPT.txt`. When the original Skill requires JSON, CSV, or a fixed template only, the final output must not add extra commentary. If a required attachment, calculation, or external action is unavailable, the target AI must report the unfinished work instead of substituting an explanation for the deliverable.
 - **Restore older workflows**: Complete 2.0-series ZIPs can be imported and exported again. If an older export kept only `SKILL.md`, re-import the source Skill ZIP. Missing scripts and attachments cannot be reconstructed from `SKILL.md` alone.
 
+### Recovering local desktop data
+
+The desktop build checks its local data at startup. If `data.json` is missing or corrupt and the backup `data.bak` is valid, it restores the backup and shows a notice in the editor. The corrupt original is kept as `data.corrupt-*.json`. If both files are unreadable, the program reports the failure and leaves them in place; copy the whole data directory before attempting a manual recovery.
+
 The static entry is `docs/index.html`, and it must stay identical to `ui.html`.
 
 ## SkillFlow-Auto

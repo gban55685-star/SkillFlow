@@ -11,6 +11,9 @@
 - 提供 PyO3 原生扩展与 `skillflow-engine` JSON IPC 两种桥接；Rust 尚未编译时使用同结构 Python 回退。
 - 支持单文件 `run`、目录 `batch`、目录 `watch`，以及受 SHA-256 清单约束的包内脚本执行。
 - 增加 Windows / Ubuntu 引导脚本、桌面界面、示例命令和 Python 自动化测试。
+- 桌面版启动时从有效本地备份恢复缺失或损坏的数据文件；保留损坏的原文件，并在编辑器内提示。
+- 主数据和备份均不可读时提示失败，不覆盖原文件。
+- 修复 Windows 引导脚本无法运行，以及单文件程序无法启动或执行包内脚本的问题。
 - 文档改为中英双语：`README.md`、`README.zh-CN.md`、`README.en.md`。
 
 ### 2.1.0
@@ -29,6 +32,9 @@
 - Dual bridge through the PyO3 native extension and `skillflow-engine` JSON IPC; a schema-identical Python fallback is used when Rust is not compiled yet.
 - Single-file `run`, directory `batch`, directory `watch`, and package-script execution gated by the SHA-256 manifest.
 - Windows / Ubuntu bootstrap scripts, a desktop UI, example commands, and Python automation tests.
+- On startup, the desktop build restores a missing or corrupt data file from a valid local backup, keeps the corrupt original, and shows a notice in the editor.
+- If both the data file and its backup are unreadable, startup reports the failure and leaves the files untouched.
+- Fixed the Windows bootstrap script failing to run, and single-file programs failing to start or run package scripts.
 - Documentation is now bilingual: `README.md`, `README.zh-CN.md`, and `README.en.md`.
 
 ### 2.1.0

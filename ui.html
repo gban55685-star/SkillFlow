@@ -46,7 +46,7 @@ text.el{fill:var(--tx);font-size:12px;text-anchor:middle;pointer-events:none}rec
 <span class="sp"></span><button id="addB">＋判断分支</button><button id="addE">＋结束</button><button id="lay">自动整理</button><button id="gen" hidden>本机链接 / 文本</button><button id="bundle" class="pri">导出独立 ZIP</button><button id="quit" hidden title="退出程序">⏻</button></div>
 <div id="main">
 <div id="lib" class="col"><h4>SKILL 库</h4><div id="drop">点击或拖入 SKILL.md / .zip 导入<input id="file" type="file" multiple accept=".md,.zip,.txt" hidden></div>
-<button id="example">试用示例工作流</button><p class="mu" id="storage"></p><h4>分类 <span class="mu">（双击改名，右键删除）</span></h4><div class="chips" id="cats"></div><div id="sks"></div></div>
+<button id="example">试用示例工作流</button><p class="mu" id="storage"></p><p class="warn" id="recovery" role="status" hidden></p><h4>分类 <span class="mu">（双击改名，右键删除）</span></h4><div class="chips" id="cats"></div><div id="sks"></div></div>
 <div id="cvw"><div id="cv"><svg id="ed"></svg></div></div>
 <div id="insp" class="col"></div></div>
 <div id="modal"><div id="box"></div></div><div id="toast"></div>
@@ -360,6 +360,7 @@ async function load(){
   must(String(r.port)===nativePort&&r.version==='2.1.0'&&Array.isArray(r.db?.workflows)&&Array.isArray(r.db?.skills),'本机服务版本或数据格式不匹配。');
   S.db=r.db;S.port=r.port;
   $('#storage').textContent='本机自动保存 · 仅本机可读。要交给其他设备或 AI，请导出独立 ZIP。';
+  if(typeof r.recovery_notice==='string'&&r.recovery_notice){const notice=$('#recovery');notice.hidden=false;notice.textContent=r.recovery_notice}
   $('#quit').hidden=false;$('#gen').hidden=false
  }
  S.db.categories=S.db.categories?.length?S.db.categories:['未分类'];S.db.settings=S.db.settings||{lan:false};
