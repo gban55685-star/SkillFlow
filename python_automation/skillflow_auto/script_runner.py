@@ -3,10 +3,34 @@
 from __future__ import annotations
 
 import os
+import runpy
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+
+_EMBEDDED_FLAG = "--skillflow-run-script"
+
+
+def _python_cmd(script: Path, *args: str) -> List[str]:
+    """Build the command for a package script; a single-file build is its own interpreter."""
+    if getattr(sys, "frozen", False):
+        return [sys.executable, _EMBEDDED_FLAG, str(script), *args]
+    return [sys.executable, str(script), *args]
+
+
+def run_embedded_script() -> bool:
+    """Run the script requested by `_python_cmd` inside a single-file build; False if none was requested."""
+    if len(sys.argv) < 3 or sys.argv[1] != _EMBEDDED_FLAG:
+        return False
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+    sys.argv = sys.argv[2:]
+    sys.path.insert(0, str(Path(sys.argv[0]).parent))
+    runpy.run_path(sys.argv[0], run_name="__main__")
+    return True
 
 
 def run_package_scripts(
@@ -33,7 +57,7 @@ def run_package_scripts(
     if top_run.is_file():
         results.append(
             _exec_one(
-                cmd=[sys.executable, str(top_run), "--check"],
+                cmd=_python_cmd(top_run, "--check"),
                 rel_path="scripts/run.py --check",
                 cwd=pkg_dir,
                 env=env,
@@ -47,7 +71,7 @@ def run_package_scripts(
             continue
         for script_path in sorted(mod_scripts_dir.glob("*.py")):
             rel = script_path.relative_to(pkg_dir).as_posix()
-            cmd = [sys.executable, str(script_path)]
+            cmd = _python_cmd(script_path)
             if cleaned_data_file is not None:
                 cmd.append(str(cleaned_data_file))
             results.append(

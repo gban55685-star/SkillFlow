@@ -17,6 +17,13 @@ def run(cmd: list[str], cwd: Path = ROOT) -> None:
     subprocess.run(cmd, cwd=cwd, check=True)
 
 
+def use_current_python_env() -> None:
+    """Expose tools installed next to this interpreter (maturin, pyinstaller) without venv activation."""
+    os.environ["PATH"] = str(Path(sys.executable).parent) + os.pathsep + os.environ.get("PATH", "")
+    if sys.prefix != sys.base_prefix:
+        os.environ["VIRTUAL_ENV"] = sys.prefix
+
+
 def check_static_ui() -> None:
     ui = (ROOT / "ui.html").read_bytes()
     docs = (ROOT / "docs" / "index.html").read_bytes()
@@ -74,38 +81,39 @@ def bundle_pyinstaller() -> None:
             add_bins.extend(["--add-binary", f"{b}{sep}bin"])
 
     # 1. Single-file CLI executable
-    run(
-        [
-            "pyinstaller",
-            "--onefile",
-            "--clean",
-            "--name",
-            "skillflow-auto",
-            "--paths",
-            str(ROOT / "python_automation"),
-            *add_bins,
-            str(ROOT / "python_automation" / "skillflow_auto" / "cli.py"),
-        ]
-    )
+    _bundle_onefile("skillflow-auto", "skillflow_auto.cli", "main", add_bins)
 
     # 2. Single-file Desktop GUI executable (windowed on Windows)
     desktop_flags = ["--windowed"] if os.name == "nt" else []
-    launcher = ROOT / "scripts" / "_desktop_entry.py"
-    launcher.write_text("from skillflow_auto.desktop_app import launch_desktop\nraise SystemExit(launch_desktop())\n", encoding="utf-8")
+    _bundle_onefile(
+        "SkillFlow-Auto-Desktop",
+        "skillflow_auto.desktop_app",
+        "launch_desktop",
+        [*desktop_flags, *add_bins, "--add-data", f"{ROOT / 'ui.html'}{sep}."],
+    )
+
+
+def _bundle_onefile(name: str, module: str, func: str, flags: list[str]) -> None:
+    # Package modules use relative imports, so PyInstaller needs an entry script outside the package.
+    launcher = ROOT / "scripts" / "_bundle_entry.py"
+    launcher.write_text(
+        "from skillflow_auto.script_runner import run_embedded_script\n"
+        f"from {module} import {func}\n"
+        f"raise SystemExit(0 if run_embedded_script() else {func}())\n",
+        encoding="utf-8",
+    )
     try:
         run(
             [
                 "pyinstaller",
                 "--onefile",
                 "--clean",
-                *desktop_flags,
+                "--noconfirm",
                 "--name",
-                "SkillFlow-Auto-Desktop",
+                name,
                 "--paths",
                 str(ROOT / "python_automation"),
-                *add_bins,
-                "--add-data",
-                f"{ROOT / 'ui.html'}{sep}.",
+                *flags,
                 str(launcher),
             ]
         )
@@ -120,6 +128,7 @@ def main() -> int:
     parser.add_argument("--bundle-exe", action="store_true", help="Bundle single-file CLI & Desktop GUI via PyInstaller")
     args = parser.parse_args()
 
+    use_current_python_env()
     check_static_ui()
     if not args.skip_rust:
         if args.bridge_build in ("cli", "both"):

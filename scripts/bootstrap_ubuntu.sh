@@ -62,7 +62,7 @@ if [[ ! -d ".venv" ]]; then
   python3 -m venv .venv
 fi
 VENV_PY="$ROOT/.venv/bin/python"
-"$VENV_PY" -m pip install --upgrade pip
+"$VENV_PY" -m pip install --upgrade pip "setuptools>=68"
 if [[ "$BRIDGE" == "pyo3" || "$BRIDGE" == "both" ]]; then
   "$VENV_PY" -m pip install maturin
 fi

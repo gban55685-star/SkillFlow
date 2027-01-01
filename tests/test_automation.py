@@ -5,14 +5,18 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 from skillflow_auto.cli import main as cli_main
 from skillflow_auto.router import BranchRouter
 from skillflow_auto.rust_bridge import EngineError, RustDataEngine
+from skillflow_auto.script_runner import _python_cmd
 from skillflow_auto.workflow_runner import WorkflowAutomationRunner
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -150,6 +154,19 @@ class SkillFlowAutoV22Tests(unittest.TestCase):
             rep = runner.process_file(pkg, log_in, output_dir=t / "out")
             self.assertTrue(rep["ok"])
             self.assertIn("CLEANED_LINE_COUNT=1", rep["assembled_prompt"])
+
+    def test_single_file_build_runs_package_scripts_itself(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "probe.py"
+            script.write_text("import sys\nprint('参数', sys.argv[1:])\nsys.exit(3)\n", encoding="utf-8")
+            with mock.patch.object(sys, "frozen", True, create=True):
+                cmd = _python_cmd(script, "a b")
+            entry = "from skillflow_auto.script_runner import run_embedded_script; run_embedded_script()"
+            proc = subprocess.run(
+                [cmd[0], "-c", entry, *cmd[1:]], capture_output=True, encoding="utf-8", check=False
+            )
+            self.assertEqual(proc.returncode, 3, proc.stderr)
+            self.assertEqual(proc.stdout.strip(), "参数 ['a b']")
 
     def test_batch_and_watch_mixed_business_files(self) -> None:
         runner = WorkflowAutomationRunner(engine=self.engine, allow_scripts=True, clean_options={"redact_pii": True})

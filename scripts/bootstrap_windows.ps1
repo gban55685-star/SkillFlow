@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   SkillFlow-Auto Windows x64 零环境自动引导安装与封装脚本。
   支持自动检测/安装 Python、Rust 工具链、maturin (PyO3) 与 PyInstaller (单文件 .exe)。
@@ -13,6 +13,17 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+# PowerShell 5.1 不会因外部命令失败而停止，需自行检查退出码。
+function Invoke-Checked {
+    param([string]$Exe, [string[]]$Arguments)
+    & $Exe @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "[ERROR] 命令失败 (code=$LASTEXITCODE): $Exe $($Arguments -join ' ')" -ForegroundColor Red
+        exit 1
+    }
+}
+
 $Root = Resolve-Path "$PSScriptRoot\.."
 Set-Location $Root
 
@@ -52,23 +63,23 @@ if (-not $Cargo) {
 # 3. 创建隔离虚拟环境并通过 pip 安装构建依赖
 if (-not (Test-Path ".venv")) {
     Write-Host "[VENV] 创建 .venv 虚拟环境..."
-    python -m venv .venv
+    Invoke-Checked python @("-m", "venv", ".venv")
 }
 $VenvPy = "$Root\.venv\Scripts\python.exe"
-& $VenvPy -m pip install --upgrade pip
+Invoke-Checked $VenvPy @("-m", "pip", "install", "--upgrade", "pip", "setuptools>=68")
 if ($Bridge -in @("pyo3", "both")) {
-    & $VenvPy -m pip install maturin
+    Invoke-Checked $VenvPy @("-m", "pip", "install", "maturin")
 }
 if ($BundleExe) {
-    & $VenvPy -m pip install pyinstaller
+    Invoke-Checked $VenvPy @("-m", "pip", "install", "pyinstaller")
 }
 
 # 4. 执行统一构建、测试与可选单文件 .exe 打包
 $BuildArgs = @("scripts\build_program.py", "--bridge-build", $Bridge)
 if ($BundleExe) { $BuildArgs += "--bundle-exe" }
-& $VenvPy @BuildArgs
+Invoke-Checked $VenvPy $BuildArgs
 
-& $VenvPy -m pip install -e python_automation --no-build-isolation --no-deps
+Invoke-Checked $VenvPy @("-m", "pip", "install", "-e", "python_automation", "--no-build-isolation", "--no-deps")
 Write-Host "`n[DONE] Windows 构建完成！可用命令：.venv\Scripts\skillflow-auto.exe --help" -ForegroundColor Green
 if ($BundleExe) {
     Write-Host "[DIST] 单文件桌面版与命令行版已输出到 dist\ 目录。" -ForegroundColor Green
