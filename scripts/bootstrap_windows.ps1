@@ -66,7 +66,7 @@ if (-not (Test-Path ".venv")) {
     Invoke-Checked python @("-m", "venv", ".venv")
 }
 $VenvPy = "$Root\.venv\Scripts\python.exe"
-Invoke-Checked $VenvPy @("-m", "pip", "install", "--upgrade", "pip", "setuptools>=68")
+Invoke-Checked $VenvPy @("-m", "pip", "install", "--upgrade", "pip", "setuptools>=77")
 if ($Bridge -in @("pyo3", "both")) {
     Invoke-Checked $VenvPy @("-m", "pip", "install", "maturin")
 }

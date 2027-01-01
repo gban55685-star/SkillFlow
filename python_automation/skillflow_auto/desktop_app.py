@@ -32,6 +32,12 @@ def _find_skillflow_editor_bin() -> Optional[Path]:
     return Path(found) if found else None
 
 
+def _find_editor_html() -> Path:
+    meipass = getattr(__import__("sys"), "_MEIPASS", None)
+    root = Path(meipass) if meipass else Path(__file__).resolve().parents[2]
+    return root / "ui.html"
+
+
 def launch_desktop() -> int:
     try:
         import tkinter as tk
@@ -80,7 +86,7 @@ def launch_desktop() -> int:
                 summary = runner.run_batch(Path(pkg_var.get()), Path(in_var.get()), Path(out_var.get()))
                 root.after(0, lambda: log(f"[BATCH] 完成：{summary['passed']}/{summary['total']} 成功 -> {out_var.get()}"))
             except Exception as exc:
-                root.after(0, lambda: log(f"[ERROR] {exc}"))
+                root.after(0, lambda msg=f"[ERROR] {exc}": log(msg))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -109,7 +115,7 @@ def launch_desktop() -> int:
                     stop_flag=lambda: not watching["active"],
                 )
             except Exception as exc:
-                root.after(0, lambda: log(f"[ERROR] {exc}"))
+                root.after(0, lambda msg=f"[ERROR] {exc}": log(msg))
             finally:
                 watching["active"] = False
                 root.after(0, lambda: watch_btn.configure(text="启动目录监听 (Watch)"))
@@ -122,7 +128,7 @@ def launch_desktop() -> int:
             subprocess.Popen([str(srv)])
             log(f"[EDITOR] 已启动本机 SkillFlow 服务：{srv}")
             return
-        ui_html = Path(__file__).resolve().parents[2] / "ui.html"
+        ui_html = _find_editor_html()
         if ui_html.is_file():
             webbrowser.open(ui_html.as_uri())
             log(f"[EDITOR] 已打开离线编辑器：{ui_html}")
