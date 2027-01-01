@@ -150,7 +150,7 @@ python -m unittest discover -s tests -v
 
 A matching Rust linker toolchain is required for local Windows builds. CI builds Rust, runs the Python tests, and checks static files. It does not publish Pages, create Releases, or push files.
 
-The editor crate version remains `2.1.0`. The SkillFlow-Auto Python package and PyO3 extension are version `2.2.0`.
+The editor crate, the SkillFlow-Auto Python package, and the PyO3 extension are all version `2.2.0`.
 
 ## License and release status
 

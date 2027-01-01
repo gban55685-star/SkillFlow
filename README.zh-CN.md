@@ -150,7 +150,7 @@ python -m unittest discover -s tests -v
 
 Windows 本机编译需对应 Rust 链接工具链。CI 做 Rust 构建、Python 测试及静态文件校验，不会自动发布 Pages、生成 Release 或推送文件。
 
-编辑器 crate 版本仍为 `2.1.0`；SkillFlow-Auto Python 包与 PyO3 扩展版本为 `2.2.0`。
+编辑器 crate、SkillFlow-Auto Python 包与 PyO3 扩展的版本均为 `2.2.0`。
 
 ## 许可与发布状态
 
