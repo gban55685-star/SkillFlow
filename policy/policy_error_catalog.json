@@ -1,0 +1,82 @@
+[
+  {
+    "code": "SF-POL-001",
+    "key": "downgrade_rejected",
+    "title": "【密码降级拦截】",
+    "spoken": "算法或 OID 不在允许的后量子/混合清单内，禁止降级放行",
+    "origin": "C/Rust 单一密码内核 → 信封头算法校验",
+    "remediation": "请切换为 Ed25519+ML-DSA-65 或 SLH-DSA-SHA2-128s 后重新签发"
+  },
+  {
+    "code": "SF-POL-002",
+    "key": "auth_expired",
+    "title": "【身份凭证过期】",
+    "spoken": "调用方身份令牌已超过有效期，已按超时拦截",
+    "origin": "Go 鉴权网关 / Rust 验签核 → 有效期校验",
+    "remediation": "请向 Java PKI 重新申请短期混合证书或刷新会话令牌"
+  },
+  {
+    "code": "SF-POL-003",
+    "key": "missing_scope",
+    "title": "【越权操作拦截】",
+    "spoken": "当前身份未获批该操作权限，禁止跨权调用",
+    "origin": "Go 网关 / Java PKI / Python 门禁 → Scope 权限校验",
+    "remediation": "请联系管理员在 Java PKI 策略台补授对应 Scope 权限"
+  },
+  {
+    "code": "SF-POL-004",
+    "key": "nonce_replayed",
+    "title": "【重放攻击拦截】",
+    "spoken": "检测到重复使用的防重放 Nonce，疑似旧请求回放",
+    "origin": "Go 鉴权网关 / Python 入站门禁 → Nonce 滑窗去重",
+    "remediation": "请重新生成 16 字节随机 Nonce 并重新签名提交"
+  },
+  {
+    "code": "SF-POL-005",
+    "key": "schema_mismatch",
+    "title": "【输入契约不对齐】",
+    "spoken": "提交数据的 Schema 标识或摘要与目标工作流声明不一致",
+    "origin": "Rust 验签核 → Schema 契约对齐校验",
+    "remediation": "请核对工作流 InputSpec 并按统一规范化配置重新对齐"
+  },
+  {
+    "code": "SF-POL-006",
+    "key": "parent_chain_broken",
+    "title": "【血缘父链断裂】",
+    "spoken": "当前输入缺少合法的上游父信封哈希，无法溯源可信来源",
+    "origin": "Python 编排层 / Rust 验签核 → 父哈希链校验",
+    "remediation": "请先完成上游输入的入站签封并将父哈希写入信封"
+  },
+  {
+    "code": "SF-POL-007",
+    "key": "payload_tampered",
+    "title": "【内容或脚本篡改拦截】",
+    "spoken": "规范化摘要与签名信封不符，数据文件或 scripts/ 已被改动",
+    "origin": "C/Rust 密码内核 → 规范化摘要与 Merkle 树校验",
+    "remediation": "立即中止执行并排查包来源，禁止运行未重签的脚本"
+  },
+  {
+    "code": "SF-POL-008",
+    "key": "signature_invalid",
+    "title": "【签名核验未通过】",
+    "spoken": "经典或后量子双签名未通过恒定时间校验",
+    "origin": "C 恒定时间算子 / C++ HSM 批量验签",
+    "remediation": "核对发布者证书指纹是否匹配，确认密钥未损坏或轮换"
+  },
+  {
+    "code": "SF-POL-009",
+    "key": "legacy_oracle_rejected",
+    "title": "【旧包防预言机拦截】",
+    "spoken": "旧版清单 SHA-256 与预期不符，拒绝代签升级为后量子包",
+    "origin": "Java PKI 升级中台 → 旧包完整性前置核验",
+    "remediation": "请提供原始未篡改的旧版 manifest.json 及其哈希凭据"
+  },
+  {
+    "code": "SF-POL-010",
+    "key": "untrusted_cert",
+    "title": "【未登记证书拦截】",
+    "spoken": "签名所用证书指纹未在可信 PKI 名录登记或已被吊销",
+    "origin": "Java PKI / Python 门禁 → 证书信任锚核验",
+    "remediation": "请先在 Java PKI 登记有效混合证书并同步信任锚"
+  }
+]

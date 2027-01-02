@@ -148,3 +148,46 @@ Third-party licenses remain separate; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_N
 
 Desktop startup and the basic workflow were verified on Windows 10 LTSC x64 with an isolated data directory. Not every Windows version has been tested. The executables are not publicly trusted-signed, so Windows downloads remain pre-releases.  
 Do not commit real workflow data, attachments, secrets, or local caches to the public repository.
+
+---
+
+## SkillFlow-PQC Unified v3.2.0 融合层（完整保留 2.2.0 原有架构）
+
+本仓库在 **100% 保留原有 SkillFlow 2.2.0 可视化编辑器（`ui.html` / `docs/index.html` / `src/`）、Rust 清洗与校验引擎（`src/bin/skillflow-engine.rs`）、PyO3 扩展（`rust_pyext/`）、`skillflow-auto` CLI / 桌面端及一键打包脚本** 的基础上，无缝融合了 **SkillFlow-PQC v3.2.0** 后量子安全与溯源体系：
+
+### 新增融合模块
+
+| 路径 | 职责说明 |
+| --- | --- |
+| `proto/`、`buf.yaml`、`buf.gen.yaml` | 唯一 Protobuf 契约源（`PqcEnvelope`、`CallerAuth`、`VisualIndexLogEntry`） |
+| `policy/policy_error_catalog.json` | 跨 8 语言共享政策口语错误辞典（`SF-POL-001`~`SF-POL-010`） |
+| `test-vectors/golden_alignment_vectors.json` | 跨 8 语言黄金对齐测试向量 |
+| `native/c-primitives/` & `native/cpp-hsm-engine/` | C 恒定时间密码原语（`libsf_pqc.so`、FIPS 202 SHA3-256）与 C++ PKCS#11 HSM 批量验签引擎 |
+| `crates/` | Rust PQC Workspace 成员（`pqc-core`、`skillflow-pqc-engine`、`pqc-py`、`pqc-wasm`），与根目录 `skillflow` 2.2.0 共存无冲突 |
+| `services/go-pqtls-gateway/` & `services/java-pki-migrator/` | Go 后量子 mTLS/防重放网关与 Java PKI 权限/旧包迁移策略引擎 |
+| `packages/ts-pqc-sdk/` & `apps/vue-skillflow-console/` | TypeScript/Node 规范化 SDK 与 Vue 3 + Pinia 治理控制台 |
+| `database/sf-pqc-postgres-ontology/` | PostgreSQL 16+ 术语本体与报错溯源关系库（30 术语 / 32 关系边） |
+| `python_automation/skillflow_auto/{pqc_bridge,ingress,audit_log,pqc_integration}.py` | 与 `WorkflowAutomationRunner` 及 `skillflow-auto` CLI 打通的后量子签封与可视索引日志 |
+| `docs/SkillFlow-PQC-报错分析与日志排查帮助.md` & `.mm` | 报错分析手册与思维导图（与原有 `docs/index.html` 共存） |
+
+### 融合 CLI 与全栈验证
+
+```bash
+# 一键运行全部 7 项验证（C / C++ / Java / Node / Python PQC / Postgres 本体库 / 原有 2.2.0 + 融合集成测试）
+bash scripts/verify_all.sh
+
+# 检查 PQC 原生内核与策略辞典状态
+skillflow-auto pqc-check
+
+# 查询 SF-POL 政策口语报错溯源
+skillflow-auto pqc-policy SF-POL-001
+
+# 在原有工作流 Prompt 组装基础上开启后量子信封签封与可视索引审计日志
+skillflow-auto run examples/meeting-actions.zip --input-file ./data/notes.md --output-dir ./out --pqc-seal
+
+# 对产出目录执行 CBOM 后量子覆盖率审计
+skillflow-auto pqc-audit ./out
+
+# 启动 PostgreSQL 16+ 术语本体与溯源数据库
+docker compose -f database/sf-pqc-postgres-ontology/08_scripts/docker-compose.postgres.yml up -d
+```

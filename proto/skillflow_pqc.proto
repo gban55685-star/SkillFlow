@@ -1,0 +1,120 @@
+syntax = "proto3";
+package skillflow.pqc.v1;
+
+option go_package = "github.com/gban55685-star/skillflow-pqc/gen/go/skillflow/pqc/v1;pqcv1";
+option java_package = "com.skillflow.pqc.v1";
+option java_multiple_files = true;
+
+enum CryptoMode {
+  CRYPTO_MODE_UNSPECIFIED = 0;
+  CRYPTO_MODE_HYBRID = 1;       // Ed25519+ML-DSA-65 / X25519+ML-KEM-768
+  CRYPTO_MODE_PURE_PQC = 2;     // ML-DSA-65 / SLH-DSA-SHA2-128s
+}
+
+enum InputKind {
+  INPUT_KIND_UNSPECIFIED = 0;
+  INPUT_SKILL_PACKAGE = 1;      // Skill ZIP (manifest.json + workflow.json + scripts/)
+  INPUT_RAW_DATA = 2;           // External CSV / logs / documents
+  INPUT_RUNTIME_COMMAND = 3;    // Branch choice, prompt params, QR/short-link trigger
+  INPUT_CLEANED_BATCH = 4;      // Output batch from Rust data_engine
+  INPUT_EXECUTION_RESULT = 5;   // Assembled prompt or controlled script output
+}
+
+enum CanonicalProfile {
+  CANONICAL_UNSPECIFIED = 0;
+  CANONICAL_JCS_RFC8785 = 1;    // Deterministic JSON (sorted keys, compact UTF-8)
+  CANONICAL_UTF8_LF_CSV = 2;    // Strip UTF-8 BOM, normalize CRLF/CR -> LF
+  CANONICAL_MERKLE_TREE = 3;    // Lexicographically sorted path->SHA3-256 Merkle tree
+  CANONICAL_PROTO_DET = 4;      // Deterministic Protobuf wire bytes
+}
+
+message CallerAuth {
+  string principal_id = 1;
+  string cert_fingerprint = 2;
+  repeated string scopes = 3;
+  uint64 issued_at_unix = 4;
+  uint64 expires_at_unix = 5;
+  bytes nonce = 6;
+}
+
+message PqcEnvelope {
+  uint32 version = 1;
+  string alg = 2;
+  string oid = 3;
+  CryptoMode mode = 4;
+  InputKind kind = 5;
+  CanonicalProfile canonical_profile = 6;
+  string schema_id = 7;
+  bytes schema_sha3_256 = 8;
+  CallerAuth auth = 9;
+  bytes context_domain = 10;
+  repeated bytes parent_envelope_hashes = 11;
+  bytes classical_artifact = 12;
+  bytes pqc_artifact = 13;
+  bytes payload_sha3_256 = 14;
+}
+
+message SignInputRequest {
+  CryptoMode mode = 1;
+  string alg = 2;
+  string oid = 3;
+  InputKind kind = 4;
+  CanonicalProfile canonical_profile = 5;
+  string schema_id = 6;
+  bytes schema_sha3_256 = 7;
+  CallerAuth auth = 8;
+  repeated bytes parent_envelope_hashes = 9;
+  bytes raw_payload = 10;
+}
+
+message VerifyInputRequest {
+  PqcEnvelope envelope = 1;
+  bytes raw_payload = 2;
+  string expected_schema_id = 3;
+  bytes expected_schema_sha3_256 = 4;
+  string required_scope = 5;
+  CryptoMode min_mode = 6;
+  uint64 now_unix = 7;
+}
+
+message VerifyInputResponse {
+  bool valid = 1;
+  string reason = 2;
+  bytes computed_digest_sha3_256 = 3;
+}
+
+message UpgradeRequest {
+  bytes legacy_manifest_json = 1;
+  string expected_legacy_sha256_hex = 2;
+  CallerAuth auth = 3;
+  CryptoMode target_mode = 4;
+}
+
+service SkillFlowPqcService {
+  rpc CanonicalizeAndSign(SignInputRequest) returns (PqcEnvelope);
+  rpc VerifyAndAlign(VerifyInputRequest) returns (VerifyInputResponse);
+  rpc UpgradeLegacyArtifact(UpgradeRequest) returns (PqcEnvelope);
+}
+
+// 政策口语规范报错溯源与可视索引日志契约
+message PolicyTrace {
+  string policy_code = 1;       // 如 "SF-POL-007"
+  string spoken_title = 2;      // 如 "【内容或脚本篡改拦截】"
+  string spoken_reason = 3;     // 面向业务/审计人员的口语化说明
+  string trace_origin = 4;      // 精确报错溯源链路，如 "C/Rust 密码内核 → Merkle 树校验"
+  string remediation = 5;       // 处置建议
+}
+
+message VisualIndexLogEntry {
+  string index_id = 1;          // 全局递增可视索引号，如 "SF-IDX-0001"
+  string trace_id = 2;          // 全链路追踪 ID
+  uint64 timestamp_unix = 3;
+  string stage = 4;             // INGRESS / ALIGN / VERIFY / EXEC / UPGRADE
+  string outcome = 5;           // PASS / BLOCK
+  string principal_id = 6;
+  string schema_id = 7;
+  string alg = 8;
+  string envelope_hash_prefix = 9;
+  repeated string parent_hash_prefixes = 10;
+  PolicyTrace policy_trace = 11; // outcome == BLOCK 时必填
+}

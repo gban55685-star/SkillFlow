@@ -1,0 +1,746 @@
+{
+  "terms": [
+    [
+      "SF-TERM-ERR-01",
+      "降格僭越",
+      "Cipher-Downgrade Breach",
+      "ERROR",
+      "攻击者或错误配置试图将后量子/混合信封降级为不在白名单内的弱算法或错配 OID 的违规状态。",
+      "算法或 OID 不在允许的后量子/混合清单内，禁止降级放行。",
+      "C / Rust"
+    ],
+    [
+      "SF-TERM-ERR-02",
+      "凭据逾契",
+      "Credential Expiry Fault",
+      "ERROR",
+      "输入携带的 CallerAuth 短期身份令牌或混合证书已超过 expires_at_unix 截止时间的失效状态。",
+      "调用方身份令牌已超过有效期，已按超时拦截。",
+      "Go / Rust"
+    ],
+    [
+      "SF-TERM-ERR-03",
+      "越界擅权",
+      "Scope Transgression",
+      "ERROR",
+      "调用主体证书虽有效，但其获批 scopes 集合不包含当前操作所需权限（如 data:ingest 企图触发 script:exec）。",
+      "当前身份未获批该操作权限，禁止跨权调用。",
+      "Go / Java / Python"
+    ],
+    [
+      "SF-TERM-ERR-04",
+      "旧迹复演",
+      "Nonce Replay Anomaly",
+      "ERROR",
+      "同一主体在防重放滑窗内重复提交已消费过的 16 字节随机 Nonce，触发重放攻击拦截。",
+      "检测到重复使用的防重放 Nonce，疑似旧请求回放。",
+      "Go / Python"
+    ],
+    [
+      "SF-TERM-ERR-05",
+      "形制失谐",
+      "Schema Alignment Drift",
+      "ERROR",
+      "输入数据的 schema_id、schema_sha3_256 或字节规范化结果与目标工作流 InputSpec 声明不匹配的契约漂移。",
+      "提交数据的 Schema 标识、摘要或编码格式与目标工作流声明不一致。",
+      "Rust"
+    ],
+    [
+      "SF-TERM-ERR-06",
+      "血脉断链",
+      "Lineage Chain Break",
+      "ERROR",
+      "下游清洗批次或执行指令未包含必需的上游父信封哈希，导致无法构建完整密码学因果血缘链。",
+      "当前输入缺少合法的上游父信封哈希，无法溯源可信来源。",
+      "Python / Rust"
+    ],
+    [
+      "SF-TERM-ERR-07",
+      "载荷蚀变",
+      "Payload/Script Tamper",
+      "ERROR",
+      "按同规尺规重算后的载荷或 ZIP Merkle 树摘要与信封锁定摘要不一致，表明数据或 scripts/ 已被篡改。",
+      "规范化摘要与签名信封不符，数据文件或 scripts/ 已被改动。",
+      "C / Rust"
+    ],
+    [
+      "SF-TERM-ERR-08",
+      "双签失验",
+      "Hybrid Signature Failure",
+      "ERROR",
+      "经典签名（Ed25519）与后量子签名（ML-DSA-65/SLH-DSA）中任一分支未通过恒定时间校验。",
+      "经典或后量子双签名未通过恒定时间校验。",
+      "C / C++ HSM"
+    ],
+    [
+      "SF-TERM-ERR-09",
+      "伪旧诱签",
+      "Legacy Oracle Trap",
+      "ERROR",
+      "旧版 Skill 包升级时，提交的 manifest.json 实际 SHA-256 与预期凭据不符，疑似诱导中台为恶意包代签后量子签名。",
+      "旧版清单 SHA-256 与预期不符，拒绝代签升级为后量子包。",
+      "Java PKI"
+    ],
+    [
+      "SF-TERM-ERR-10",
+      "无籍孤证",
+      "Untrusted Anchor Reject",
+      "ERROR",
+      "信封所声明的 cert_fingerprint 未在 Java PKI 信任名录登记或已被吊销。",
+      "签名所用证书指纹未在可信 PKI 名录登记或已被吊销。",
+      "Java PKI / Python"
+    ],
+    [
+      "SF-TERM-CPL-01",
+      "恒时零化桥",
+      "ConstTime-Zeroize FFI Bridge",
+      "COUPLING",
+      "Rust 安全核心经 C-ABI FFI 调用 C 恒定时间密码算子与显式内存清零原语的底层紧耦合通道。",
+      "保障全系统只有一套恒定时间密码实现，消除各语言手写算法的侧信道漏洞。",
+      "Rust <-> C"
+    ],
+    [
+      "SF-TERM-CPL-02",
+      "硬钥批验桥",
+      "HSM-Batch FFM/FFI Bridge",
+      "COUPLING",
+      "Java（JDK FFM）与 Rust（FFI）对接 C++ PKCS#11 硬件加密机及多线程批量验签引擎的高性能硬件耦合。",
+      "根私钥永不出 HSM，同时满足批量 Skill 包与 CSV 批次的高吞吐并行验签。",
+      "Java/Rust <-> C++"
+    ],
+    [
+      "SF-TERM-CPL-03",
+      "规整直通桥",
+      "PyO3 Canonical Bridge",
+      "COUPLING",
+      "Python 编排层通过 PyO3 原生扩展（或 C FFI）直调 Rust 规范化与验签核，消除子进程开销与哈希漂移。",
+      "让 Python 的 watch/batch 与受控脚本门禁零拷贝复用单一可信内核。",
+      "Python <-> Rust"
+    ],
+    [
+      "SF-TERM-CPL-04",
+      "抗量门户桥",
+      "PQ-TLS mTLS Ingress Bridge",
+      "COUPLING",
+      "前端 Vue/TS、CLI 及外部采集器与 Go 网关之间的 X25519MLKEM768 混合后量子双向 TLS 接入耦合。",
+      "在传输层率先抵御“先截获后解密”的量子窃听威胁并校验客户端证书。",
+      "Vue/TS/CLI <-> Go"
+    ],
+    [
+      "SF-TERM-CPL-05",
+      "权证核验桥",
+      "Gateway-PKI AuthZ Bridge",
+      "COUPLING",
+      "Go 网关与 Java PKI 策略中台之间的 gRPC 身份信任锚同步、Scope 策略校验与吊销列表联动耦合。",
+      "将身份签发、权限边界与网关实时拦截解耦但强一致联动。",
+      "Go <-> Java"
+    ],
+    [
+      "SF-TERM-CPL-06",
+      "大帧验签桥",
+      "WideFrame gRPC Bridge",
+      "COUPLING",
+      "Go 网关向 Rust 验签核透传 16 MiB 大帧 gRPC 报文以承载 3.3KB~7.8KB 后量子签名载荷的通道耦合。",
+      "避免 ML-DSA / SLH-DSA 大体积签名在默认小帧限制下被截断或拒收。",
+      "Go <-> Rust"
+    ],
+    [
+      "SF-TERM-CPL-07",
+      "短码寻址桥",
+      "QR Content-Addressed Bridge",
+      "COUPLING",
+      "不足 120 字节的二维码内容寻址短链与 Go 网关完整 PqcEnvelope 存储之间的解耦映射关系。",
+      "破解后量子签名超出二维码 Version 40 容量上限的物理瓶颈。",
+      "QR/Link <-> Go"
+    ],
+    [
+      "SF-TERM-CPL-08",
+      "沙盒验签桥",
+      "Browser-Wasm Verify Bridge",
+      "COUPLING",
+      "Rust 编译为 Wasm 模块嵌入 Vue+TS 浏览器端，仅开放规范化、验签与临时 KEM 封装的最小权限边界耦合。",
+      "浏览器只验签不持长期私钥，彻底守住前端信任边界。",
+      "Rust Wasm <-> Vue/TS"
+    ],
+    [
+      "SF-TERM-CPL-09",
+      "血缘父链耦",
+      "Parent-Hash Lineage Coupling",
+      "COUPLING",
+      "上游输入信封哈希嵌入下游清洗批次与执行产物信封的跨阶段密码学因果耦合。",
+      "确保每一份 Prompt 或脚本执行结果都能向前反查到已鉴权的原始输入。",
+      "Pipeline Cross-Stage"
+    ],
+    [
+      "SF-TERM-CPL-10",
+      "契约模版耦",
+      "InputSpec-Workflow Coupling",
+      "COUPLING",
+      "入站数据信封的 schema_sha3_256 与目标 workflow.json 节点 InputSpec 声明之间的强语义对齐耦合。",
+      "防止字段增删、类型漂移或恶意参数注入破坏工作流分支逻辑。",
+      "Input <-> Workflow"
+    ],
+    [
+      "SF-TERM-CTR-01",
+      "量敏封缄",
+      "PqcEnvelope",
+      "CONTRACT",
+      "跨 8 语言唯一合法数据信封，以结构化 Protobuf 封装算法、OID、模式、鉴权、父链与双签名载荷。",
+      "业务层只认统一信封，不硬编码算法也不靠签名长度猜算法。",
+      "Protobuf / All 8"
+    ],
+    [
+      "SF-TERM-CTR-02",
+      "主权鉴贴",
+      "CallerAuth",
+      "CONTRACT",
+      "附着于每次输入的调用方身份凭证契约，包含主体 ID、证书指纹、Scope 列表、有效期与 16 字节防重放 Nonce。",
+      "把“谁提交的、有什么权限、是不是重放”钉死在密码学摘要里。",
+      "Go / Java / Rust"
+    ],
+    [
+      "SF-TERM-CTR-03",
+      "同规尺规",
+      "CanonicalProfile",
+      "CONTRACT",
+      "跨 8 语言字节级规范化规则契约，枚举 RFC 8785 JCS、UTF-8 LF CSV、Merkle 目录树与确定性 Protobuf。",
+      "确保 C、Rust、Go、Java、Python、TS 对同一份输入算出完全一致的 SHA3-256 摘要。",
+      "Rust / All 8"
+    ],
+    [
+      "SF-TERM-CTR-04",
+      "域隔封印",
+      "ContextDomain",
+      "CONTRACT",
+      "按输入类型固定前缀（skillflow:v1:kind-N）写入摘要的域分离标签契约。",
+      "防止攻击者把普通业务数据的签名重放为 scripts/ 脚本执行授权。",
+      "C / Rust"
+    ],
+    [
+      "SF-TERM-CTR-05",
+      "树根契印",
+      "MerklePackageTree",
+      "CONTRACT",
+      "对 Skill ZIP 内 manifest.json、workflow.json 及 scripts/ 按相对路径字典序构建的 SHA3-256 摘要树契约。",
+      "包内任意一个脚本改动 1 个字节都会导致整棵树根摘要失效并触发拦截。",
+      "Rust / Python"
+    ],
+    [
+      "SF-TERM-CTR-06",
+      "缩址玄码",
+      "QrShortLinkToken",
+      "CONTRACT",
+      "格式为 sf://f/<id>?s=<schema16>&h=<env32> 且严格小于 120 字节的二维码内容寻址短链契约。",
+      "扫码只传紧凑索引与摘要指纹，拉取完整后量子信封后在本地核验真伪。",
+      "Go / Vue / TS"
+    ],
+    [
+      "SF-TERM-CTR-07",
+      "黄金校准集",
+      "GoldenAlignmentVectors",
+      "CONTRACT",
+      "跨 8 语言 CI 共享的标准输入样本（含乱序 JSON、BOM+CRLF CSV）及预期规范化摘要基准契约。",
+      "任何语言实现一旦出现 1 字节编码偏差，CI 黄金测试集立刻红灯拦截。",
+      "CI / All 8"
+    ],
+    [
+      "SF-TERM-CTR-08",
+      "密产清单",
+      "CbomManifest",
+      "CONTRACT",
+      "由 Python 审计器自动扫描全量 Skill 包与输入信封生成的密码物料清单（CBOM）结构化报告契约。",
+      "量化展示后量子迁移覆盖率、遗留弱算法清单与合规审计证据。",
+      "Python / Vue"
+    ],
+    [
+      "SF-TERM-CTR-09",
+      "可视溯源引",
+      "VisualIndexLog",
+      "CONTRACT",
+      "以 SF-IDX-xxxx 递增编号、阶段徽章、父链箭头与政策报错三元组构成的可检索审计日志契约。",
+      "让运维、审计和开发者在终端与控制台按索引号秒级定位拦截原因。",
+      "Python / Vue / Postgres"
+    ],
+    [
+      "SF-TERM-CTR-10",
+      "政策口语典",
+      "PolicySpokenCatalog",
+      "CONTRACT",
+      "全栈共享的 SF-POL-001~010 政策口语错误辞典契约，统一错误码、口语标题、溯源路径与处置建议。",
+      "彻底告别晦涩底层报错，用一致的政策口语实现跨语言精准溯源。",
+      "All 8 / Postgres"
+    ]
+  ],
+  "couplings": [
+    [
+      "SF-TERM-CPL-01",
+      "Rust pqc-core",
+      "C c-primitives",
+      "C-ABI FFI",
+      "TIGHT",
+      "若 FFI 契约或清零原语失效，将直接导致侧信道泄漏或全栈验签崩溃。"
+    ],
+    [
+      "SF-TERM-CPL-02",
+      "Java PKI / Rust Core",
+      "C++ cpp-hsm-engine",
+      "JDK FFM / C-ABI",
+      "TIGHT",
+      "HSM 会话中断将阻断根签发与批量验签吞吐，需触发备用槽位切换。"
+    ],
+    [
+      "SF-TERM-CPL-03",
+      "Python skillflow_auto",
+      "Rust pqc-py",
+      "PyO3 Native / ctypes",
+      "TIGHT",
+      "Python 编排层禁止自写哈希与验签，此桥断开时所有自动化任务应安全熔断。"
+    ],
+    [
+      "SF-TERM-CPL-04",
+      "Vue/TS/CLI Clients",
+      "Go go-pqtls-gateway",
+      "TLS 1.3 X25519MLKEM768 mTLS",
+      "MEDIUM",
+      "证书过期或算法套件不匹配将在最外层直接拒连，保护内网服务免受探测。"
+    ],
+    [
+      "SF-TERM-CPL-05",
+      "Go go-pqtls-gateway",
+      "Java java-pki-migrator",
+      "gRPC Policy Sync",
+      "MEDIUM",
+      "证书吊销列表延迟同步会产生极短窗口风险，需配合短期令牌控制暴露面。"
+    ],
+    [
+      "SF-TERM-CPL-06",
+      "Go go-pqtls-gateway",
+      "Rust skillflow-engine",
+      "gRPC 16MiB Frame",
+      "MEDIUM",
+      "若未调大帧上限，SLH-DSA/ML-DSA 批量信封将触发传输层截断错误。"
+    ],
+    [
+      "SF-TERM-CPL-07",
+      "QR / Share Link",
+      "Go ShortLink Store",
+      "HTTPS Content-Addressed GET",
+      "LOOSE",
+      "短链存储不可用仅影响扫码拉取，已缓存信封仍可由本地 Rust/Wasm 离线验签。"
+    ],
+    [
+      "SF-TERM-CPL-08",
+      "Rust pqc-wasm",
+      "Vue + TS Console",
+      "WebAssembly JS Binding",
+      "LOOSE",
+      "仅暴露只读验签与临时 KEM，Wasm 沙盒崩溃不会导致任何长期私钥泄漏。"
+    ],
+    [
+      "SF-TERM-CPL-09",
+      "Upstream Envelope",
+      "Downstream Envelope",
+      "parent_envelope_hashes SHA3-256",
+      "TIGHT",
+      "任一上游环节缺失签封都会导致下游执行门禁报 SF-POL-006 血脉断链。"
+    ],
+    [
+      "SF-TERM-CPL-10",
+      "Inbound Payload",
+      "workflow.json InputSpec",
+      "schema_sha3_256 Binding",
+      "TIGHT",
+      "上游字段变更未同步更新 InputSpec 时，立即触发 SF-POL-005 形制失谐。"
+    ]
+  ],
+  "contracts": [
+    [
+      "SF-TERM-CTR-01",
+      "proto/skillflow_pqc.proto#PqcEnvelope",
+      "v3.1",
+      "Protobuf3",
+      true
+    ],
+    [
+      "SF-TERM-CTR-02",
+      "proto/skillflow_pqc.proto#CallerAuth",
+      "v3.1",
+      "Protobuf3",
+      true
+    ],
+    [
+      "SF-TERM-CTR-03",
+      "proto/skillflow_pqc.proto#CanonicalProfile",
+      "v3.1",
+      "Enum + Rust Impl",
+      true
+    ],
+    [
+      "SF-TERM-CTR-04",
+      "skillflow:v1:kind-<N>",
+      "v3.1",
+      "UTF-8 Domain Tag",
+      true
+    ],
+    [
+      "SF-TERM-CTR-05",
+      "crates/pqc-core/src/canonical.rs#merkle",
+      "v3.1",
+      "SHA3-256 Tree",
+      true
+    ],
+    [
+      "SF-TERM-CTR-06",
+      "sf://f/<id>?s=<16>&h=<32>",
+      "v3.1",
+      "URI (<120B)",
+      false
+    ],
+    [
+      "SF-TERM-CTR-07",
+      "test-vectors/golden_alignment_vectors.json",
+      "v3.1",
+      "JSON Test Spec",
+      false
+    ],
+    [
+      "SF-TERM-CTR-08",
+      "python_automation/cbom_auditor/auditor.py",
+      "v3.1",
+      "JSON CBOM",
+      false
+    ],
+    [
+      "SF-TERM-CTR-09",
+      "proto/skillflow_pqc.proto#VisualIndexLogEntry",
+      "v3.1",
+      "JSONL + Postgres",
+      true
+    ],
+    [
+      "SF-TERM-CTR-10",
+      "policy/policy_error_catalog.json",
+      "v3.1",
+      "JSON + Postgres",
+      true
+    ]
+  ],
+  "errors": [
+    [
+      "SF-POL-001",
+      "SF-TERM-ERR-01",
+      "CRITICAL",
+      "【密码降级拦截】",
+      "算法或 OID 不在允许的后量子/混合清单内，禁止降级放行",
+      "C/Rust 单一密码内核 → 信封头算法校验",
+      "请切换为 Ed25519+ML-DSA-65 或 SLH-DSA-SHA2-128s 后重新签发"
+    ],
+    [
+      "SF-POL-002",
+      "SF-TERM-ERR-02",
+      "HIGH",
+      "【身份凭证过期】",
+      "调用方身份令牌已超过有效期，已按超时拦截",
+      "Go 鉴权网关 / Rust 验签核 → 有效期校验",
+      "请向 Java PKI 重新申请短期混合证书或刷新会话令牌"
+    ],
+    [
+      "SF-POL-003",
+      "SF-TERM-ERR-03",
+      "HIGH",
+      "【越权操作拦截】",
+      "当前身份未获批该操作权限，禁止跨权调用",
+      "Go 网关 / Java PKI / Python 门禁 → Scope 权限校验",
+      "请联系管理员在 Java PKI 策略台补授对应 Scope 权限"
+    ],
+    [
+      "SF-POL-004",
+      "SF-TERM-ERR-04",
+      "HIGH",
+      "【重放攻击拦截】",
+      "检测到重复使用的防重放 Nonce，疑似旧请求回放",
+      "Go 鉴权网关 / Python 入站门禁 → Nonce 滑窗去重",
+      "请重新生成 16 字节随机 Nonce 并重新签名提交"
+    ],
+    [
+      "SF-POL-005",
+      "SF-TERM-ERR-05",
+      "MEDIUM",
+      "【输入契约不对齐】",
+      "提交数据的 Schema 标识或摘要与目标工作流声明不一致",
+      "Rust 验签核 → Schema 契约对齐校验",
+      "请核对工作流 InputSpec 并按统一规范化配置重新对齐"
+    ],
+    [
+      "SF-POL-006",
+      "SF-TERM-ERR-06",
+      "HIGH",
+      "【血缘父链断裂】",
+      "当前输入缺少合法的上游父信封哈希，无法溯源可信来源",
+      "Python 编排层 / Rust 验签核 → 父哈希链校验",
+      "请先完成上游输入的入站签封并将父哈希写入信封"
+    ],
+    [
+      "SF-POL-007",
+      "SF-TERM-ERR-07",
+      "CRITICAL",
+      "【内容或脚本篡改拦截】",
+      "规范化摘要与签名信封不符，数据文件或 scripts/ 已被改动",
+      "C/Rust 密码内核 → 规范化摘要与 Merkle 树校验",
+      "立即中止执行并排查包来源，禁止运行未重签的脚本"
+    ],
+    [
+      "SF-POL-008",
+      "SF-TERM-ERR-08",
+      "CRITICAL",
+      "【签名核验未通过】",
+      "经典或后量子双签名未通过恒定时间校验",
+      "C 恒定时间算子 / C++ HSM 批量验签",
+      "核对发布者证书指纹是否匹配，确认密钥未损坏或轮换"
+    ],
+    [
+      "SF-POL-009",
+      "SF-TERM-ERR-09",
+      "CRITICAL",
+      "【旧包防预言机拦截】",
+      "旧版清单 SHA-256 与预期不符，拒绝代签升级为后量子包",
+      "Java PKI 升级中台 → 旧包完整性前置核验",
+      "请提供原始未篡改的旧版 manifest.json 及其哈希凭据"
+    ],
+    [
+      "SF-POL-010",
+      "SF-TERM-ERR-10",
+      "HIGH",
+      "【未登记证书拦截】",
+      "签名所用证书指纹未在可信 PKI 名录登记或已被吊销",
+      "Java PKI / Python 门禁 → 证书信任锚核验",
+      "请先在 Java PKI 登记有效混合证书并同步信任锚"
+    ]
+  ],
+  "relations": [
+    [
+      "SF-TERM-CTR-01",
+      "ENFORCES",
+      "SF-TERM-CPL-01",
+      "量敏封缄的摘要与双签校验必须经恒时零化桥进入单一 C 内核",
+      10
+    ],
+    [
+      "SF-TERM-CTR-01",
+      "ENFORCES",
+      "SF-TERM-CPL-06",
+      "量敏封缄携带 3.3KB~7.8KB 后量子签名，强制依赖大帧验签桥",
+      9
+    ],
+    [
+      "SF-TERM-CTR-02",
+      "ENFORCES",
+      "SF-TERM-CPL-04",
+      "主权鉴贴在抗量门户桥完成 mTLS 与调用身份首道拦截",
+      10
+    ],
+    [
+      "SF-TERM-CTR-02",
+      "ENFORCES",
+      "SF-TERM-CPL-05",
+      "主权鉴贴的证书指纹与 Scope 通过权证核验桥与 Java PKI 同步",
+      9
+    ],
+    [
+      "SF-TERM-CTR-03",
+      "ENFORCES",
+      "SF-TERM-CPL-03",
+      "同规尺规通过规整直通桥在 Rust 与 Python 间保持字节级一致",
+      10
+    ],
+    [
+      "SF-TERM-CTR-03",
+      "ENFORCES",
+      "SF-TERM-CPL-08",
+      "同规尺规通过沙盒验签桥在浏览器 Wasm 端复现一致规范化",
+      8
+    ],
+    [
+      "SF-TERM-CTR-05",
+      "ENFORCES",
+      "SF-TERM-CPL-03",
+      "树根契印经规整直通桥守护受控 scripts/ 执行前完整性",
+      10
+    ],
+    [
+      "SF-TERM-CTR-06",
+      "ENFORCES",
+      "SF-TERM-CPL-07",
+      "缩址玄码通过短码寻址桥将二维码载荷压缩至 120 字节以内",
+      9
+    ],
+    [
+      "SF-TERM-CTR-07",
+      "VALIDATES",
+      "SF-TERM-CTR-03",
+      "黄金校准集在 CI 中持续验证同规尺规在 8 语言间的零漂移",
+      10
+    ],
+    [
+      "SF-TERM-CTR-08",
+      "AUDITS",
+      "SF-TERM-CTR-01",
+      "密产清单扫描所有量敏封缄以统计后量子覆盖率",
+      8
+    ],
+    [
+      "SF-TERM-CTR-09",
+      "RECORDS",
+      "SF-TERM-CTR-10",
+      "可视溯源引每条拦截记录均引用政策口语典的标准错误码与口语说明",
+      10
+    ],
+    [
+      "SF-TERM-CPL-01",
+      "TRIGGERS",
+      "SF-TERM-ERR-01",
+      "恒时零化桥检测到非白名单算法或错配 OID 时触发降格僭越",
+      10
+    ],
+    [
+      "SF-TERM-CPL-01",
+      "TRIGGERS",
+      "SF-TERM-ERR-08",
+      "恒时零化桥在 sf_ct_memcmp 比对失败时触发双签失验",
+      10
+    ],
+    [
+      "SF-TERM-CPL-02",
+      "TRIGGERS",
+      "SF-TERM-ERR-08",
+      "硬钥批验桥批量并行验签失败时触发双签失验",
+      9
+    ],
+    [
+      "SF-TERM-CPL-02",
+      "TRIGGERS",
+      "SF-TERM-ERR-09",
+      "旧包升级前校验失败在 Java-HSM 链路触发伪旧诱签拦截",
+      10
+    ],
+    [
+      "SF-TERM-CPL-03",
+      "TRIGGERS",
+      "SF-TERM-ERR-07",
+      "规整直通桥核验 scripts/ 或数据摘要不符时触发载荷蚀变",
+      10
+    ],
+    [
+      "SF-TERM-CPL-04",
+      "TRIGGERS",
+      "SF-TERM-ERR-02",
+      "抗量门户桥拦截超过 expires_at_unix 的过期令牌",
+      9
+    ],
+    [
+      "SF-TERM-CPL-04",
+      "TRIGGERS",
+      "SF-TERM-ERR-04",
+      "抗量门户桥滑窗去重命中重复 Nonce 时触发旧迹复演",
+      10
+    ],
+    [
+      "SF-TERM-CPL-05",
+      "TRIGGERS",
+      "SF-TERM-ERR-03",
+      "权证核验桥发现缺失目标 Scope 时触发越界擅权",
+      10
+    ],
+    [
+      "SF-TERM-CPL-05",
+      "TRIGGERS",
+      "SF-TERM-ERR-10",
+      "权证核验桥查无指纹或证书已吊销时触发无籍孤证",
+      10
+    ],
+    [
+      "SF-TERM-CPL-09",
+      "TRIGGERS",
+      "SF-TERM-ERR-06",
+      "血缘父链耦缺失必需上游父哈希时触发血脉断链",
+      10
+    ],
+    [
+      "SF-TERM-CPL-10",
+      "TRIGGERS",
+      "SF-TERM-ERR-05",
+      "契约模版耦检测到 Schema 标识或摘要漂移时触发形制失谐",
+      10
+    ],
+    [
+      "SF-TERM-CTR-04",
+      "MITIGATES",
+      "SF-TERM-ERR-03",
+      "域隔封印防止跨业务域签名重放绕过脚本执行权限边界",
+      9
+    ],
+    [
+      "SF-TERM-CTR-05",
+      "MITIGATES",
+      "SF-TERM-ERR-07",
+      "树根契印锁定全包文件树，确保脚本篡改必被检出",
+      10
+    ],
+    [
+      "SF-TERM-CTR-07",
+      "MITIGATES",
+      "SF-TERM-ERR-05",
+      "黄金校准集提前拦截跨语言序列化不一致导致的形制失谐",
+      9
+    ],
+    [
+      "SF-TERM-CTR-02",
+      "MITIGATES",
+      "SF-TERM-ERR-04",
+      "主权鉴贴强制绑定 16 字节随机 Nonce 与有效期防重放",
+      10
+    ],
+    [
+      "SF-TERM-CTR-01",
+      "MITIGATES",
+      "SF-TERM-ERR-01",
+      "量敏封缄将 alg 与 oid 绑定进摘要，阻断信封头降级篡改",
+      10
+    ],
+    [
+      "SF-TERM-ERR-05",
+      "PROPAGATES_TO",
+      "SF-TERM-ERR-07",
+      "跨语言规范化形制失谐若未前置拦截，将直接表现为下游载荷蚀变",
+      8
+    ],
+    [
+      "SF-TERM-ERR-10",
+      "PROPAGATES_TO",
+      "SF-TERM-ERR-08",
+      "无籍孤证无法定位可信公钥锚点，必然导致下游双签失验",
+      9
+    ],
+    [
+      "SF-TERM-ERR-06",
+      "PROPAGATES_TO",
+      "SF-TERM-ERR-03",
+      "血脉断链的孤立输入不得进入高权脚本执行域，联动触发越权阻断",
+      7
+    ],
+    [
+      "SF-TERM-CTR-09",
+      "INDEXES",
+      "SF-TERM-ERR-01",
+      "可视溯源引按 SF-IDX 索引降格僭越事件",
+      8
+    ],
+    [
+      "SF-TERM-CTR-09",
+      "INDEXES",
+      "SF-TERM-ERR-07",
+      "可视溯源引按 SF-IDX 索引载荷蚀变事件并高亮父链断点",
+      8
+    ]
+  ]
+}

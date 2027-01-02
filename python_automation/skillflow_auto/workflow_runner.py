@@ -94,12 +94,16 @@ class WorkflowAutomationRunner:
         allow_scripts: bool = True,
         script_timeout: int = 30,
         clean_options: Optional[Dict[str, Any]] = None,
+        pqc_seal: bool = False,
+        pqc_principal: str = "skillflow-auto",
     ) -> None:
         self.engine = engine
         self.router = router or BranchRouter()
         self.allow_scripts = allow_scripts
         self.script_timeout = script_timeout
         self.clean_options = dict(clean_options or {})
+        self.pqc_seal = pqc_seal
+        self.pqc_principal = pqc_principal
 
     def _resolve_plan_in_dir(self, pkg_dir: Path, decision_text: str) -> Dict[str, Any]:
         choices: Dict[int, str] = {}
@@ -182,21 +186,43 @@ class WorkflowAutomationRunner:
             "assembled_prompt_chars": len(assembled_prompt),
         }
 
+        stem = run_label or input_file.stem
+        out_dir: Optional[Path] = None
         if output_dir is not None:
             out_dir = Path(output_dir)
             out_dir.mkdir(parents=True, exist_ok=True)
-            stem = run_label or input_file.stem
+
+        if self.pqc_seal:
+            from .pqc_integration import seal_workflow_artifacts
+
+            pqc_meta = seal_workflow_artifacts(
+                workflow_slug=str(plan["workflow"].get("slug", stem)),
+                cleaned_data=cleaned,
+                assembled_prompt=assembled_prompt,
+                output_dir=out_dir,
+                stem=stem,
+                principal_id=self.pqc_principal,
+            )
+            report["pqc"] = pqc_meta
+
+        if out_dir is not None:
             prompt_path = out_dir / f"{stem}.prompt.md"
             cleaned_path = out_dir / f"{stem}.cleaned.txt"
             report_path = out_dir / f"{stem}.report.json"
             prompt_path.write_text(assembled_prompt, encoding="utf-8")
             cleaned_path.write_text(cleaned.get("cleaned_text", ""), encoding="utf-8")
             report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-            report["outputs"] = {
+            outputs = {
                 "prompt": str(prompt_path),
                 "cleaned_data": str(cleaned_path),
                 "report": str(report_path),
             }
+            if self.pqc_seal and isinstance(report.get("pqc"), dict):
+                if report["pqc"].get("envelope_file"):
+                    outputs["pqc_envelope"] = report["pqc"]["envelope_file"]
+                if report["pqc"].get("audit_log_file"):
+                    outputs["pqc_audit_log"] = report["pqc"]["audit_log_file"]
+            report["outputs"] = outputs
 
         report["assembled_prompt"] = assembled_prompt
         return report

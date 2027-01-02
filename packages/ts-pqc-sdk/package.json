@@ -1,0 +1,8 @@
+{
+  "name": "@skillflow/ts-pqc-sdk",
+  "version": "3.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/sdk_alignment.test.mjs"
+  }
+}

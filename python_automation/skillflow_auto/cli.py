@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional
 from .desktop_app import launch_desktop
 from .router import BranchRouter
 from .rust_bridge import EngineError, RustDataEngine, find_rust_engine
+from .pqc_integration import audit_envelope_dir, lookup_policy_code, pqc_status
 from .workflow_runner import WorkflowAutomationRunner
 
 
@@ -63,6 +64,7 @@ def _env_check() -> Dict[str, Any]:
         "pyinstaller": has_pyinstaller,
         "pyo3_extension_loaded": has_pyo3,
         "rust_cli_binary": str(cli_bin) if cli_bin else None,
+        "pqc": pqc_status(),
         "install_guidance": guidance,
     }
 
@@ -103,6 +105,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--no-scripts", action="store_true", help="Disable executing verified package scripts/")
     p_run.add_argument("--script-timeout", type=int, default=30)
     p_run.add_argument("--output-dir", type=Path, default=None)
+    p_run.add_argument("--pqc-seal", action="store_true", help="Seal cleaned data and assembled Prompt with PQC envelope & visual audit log")
     _add_clean_args(p_run)
 
     p_batch = sub.add_parser("batch", help="Batch-clean a directory of CSV/log/doc files and assemble Prompts")
@@ -113,6 +116,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_batch.add_argument("--rules", type=Path, default=None)
     p_batch.add_argument("--no-scripts", action="store_true")
     p_batch.add_argument("--script-timeout", type=int, default=30)
+    p_batch.add_argument("--pqc-seal", action="store_true", help="Seal each batch output with PQC envelope & visual audit log")
     _add_clean_args(p_batch)
 
     p_watch = sub.add_parser("watch", help="Watch a directory and auto-clean + assemble Prompts on file arrival")
@@ -128,6 +132,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_db = sub.add_parser("inspect-db", help="Inspect SkillFlow local data.json")
     p_db.add_argument("db_path", type=Path)
+
+    sub.add_parser("pqc-check", help="Check SkillFlow-PQC native C kernel, PyO3 module, and policy catalog")
+
+    p_pol = sub.add_parser("pqc-policy", help="Look up a plain-language SF-POL-* policy error code")
+    p_pol.add_argument("code", type=str)
+
+    p_aud = sub.add_parser("pqc-audit", help="Run CBOM auditor on *.pqc_envelope.json files in a directory")
+    p_aud.add_argument("target_dir", type=Path)
     return parser
 
 
@@ -143,6 +155,16 @@ def main(argv: Optional[List[str]] = None) -> int:
             return 0
         if args.command == "desktop":
             return launch_desktop()
+        if args.command == "pqc-check":
+            print(json.dumps(pqc_status(), ensure_ascii=False, indent=2))
+            return 0
+        if args.command == "pqc-policy":
+            res = lookup_policy_code(args.code)
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+            return 0 if res.get("ok") else 1
+        if args.command == "pqc-audit":
+            print(json.dumps(audit_envelope_dir(args.target_dir), ensure_ascii=False, indent=2))
+            return 0
 
         engine = RustDataEngine(
             bridge=args.bridge,
@@ -184,6 +206,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             allow_scripts=not args.no_scripts,
             script_timeout=args.script_timeout,
             clean_options=clean_opts,
+            pqc_seal=bool(getattr(args, "pqc_seal", False)),
         )
 
         if args.command == "run":

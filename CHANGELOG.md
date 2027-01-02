@@ -1,5 +1,11 @@
 # 变更记录 / Changelog
 
+## 3.2.0-unified (SkillFlow 2.2.0 + SkillFlow-PQC v3.2.0)
+
+- **完整保留原有 2.2.0 架构**：零删除保留 `ui.html`、`docs/index.html`、`src/`（本地服务与 `skillflow-engine`）、`rust_pyext/`、`python_automation/` 全部原有命令与 `scripts/` 引导打包脚本。
+- **融合 SkillFlow-PQC v3.2.0 8 语言安全与溯源层**：整合 `proto/`、`policy/`、`test-vectors/`、`native/`（C/C++）、`crates/`（Rust PQC Workspace，将 `crates/skillflow-engine` 规范命名为 `crates/skillflow-pqc-engine` 以避免与 `src/bin/skillflow-engine.rs` 冲突）、`services/`（Go/Java）、`packages/ts-pqc-sdk/`、`apps/vue-skillflow-console/`、`database/sf-pqc-postgres-ontology/` 及排查手册。
+- **打通 Python 自动化层与 PQC 签封门禁**：新增 `skillflow_auto.pqc_integration`，为 `skillflow-auto run/batch` 提供可选 `--pqc-seal` 开关及 `pqc-check`、`pqc-policy`、`pqc-audit` 子命令；`scripts/verify_all.sh` 升级为 7 项全栈自动化验证。
+
 [中文](#中文) | [English](#english)
 
 ## 中文

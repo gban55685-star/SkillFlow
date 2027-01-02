@@ -1,0 +1,13 @@
+{
+  "version": 3,
+  "json_input": {
+    "raw": "{\n  \"workflow\": \"meeting-actions\",\n  \"branch\": \"extract\",\n  \"allow_scripts\": true\n}",
+    "expected_canonical": "{\"allow_scripts\":true,\"branch\":\"extract\",\"workflow\":\"meeting-actions\"}",
+    "expected_sha3_256_hex": "8059116635e463d10642b43ad45b63b2541b3313af39d2197723aa44f02efa5b"
+  },
+  "csv_input": {
+    "raw": "﻿id,name,amount\r\n1,alice,100\r\n2,bob,250\r\n",
+    "expected_canonical": "id,name,amount\n1,alice,100\n2,bob,250\n",
+    "expected_sha3_256_hex": "11bfa7a0b158f7586db570e47e258f4a93ab4fd682a1fe67ae4aedd1b5557ab8"
+  }
+}

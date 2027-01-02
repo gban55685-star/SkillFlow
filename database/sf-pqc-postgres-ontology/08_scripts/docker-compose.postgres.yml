@@ -1,0 +1,19 @@
+services:
+  sf-pqc-postgres:
+    image: postgres:16-alpine
+    container_name: skillflow-pqc-ontology-db
+    environment:
+      POSTGRES_DB: skillflow_pqc
+      POSTGRES_USER: skillflow
+      POSTGRES_PASSWORD: skillflow_pqc_change_me
+    ports:
+      - "5432:5432"
+    volumes:
+      - ../01_schema/001_extensions_and_types.sql:/docker-entrypoint-initdb.d/01_types.sql:ro
+      - ../01_schema/002_core_tables.sql:/docker-entrypoint-initdb.d/02_tables.sql:ro
+      - ../02_glossary_terms/seed_terms.sql:/docker-entrypoint-initdb.d/03_terms.sql:ro
+      - ../03_couplings/seed_couplings.sql:/docker-entrypoint-initdb.d/04_couplings.sql:ro
+      - ../04_contracts/seed_contracts.sql:/docker-entrypoint-initdb.d/05_contracts.sql:ro
+      - ../05_errors/seed_errors.sql:/docker-entrypoint-initdb.d/06_errors.sql:ro
+      - ../06_relations/seed_relations.sql:/docker-entrypoint-initdb.d/07_relations.sql:ro
+      - ../07_views_and_queries/001_views.sql:/docker-entrypoint-initdb.d/08_views.sql:ro
